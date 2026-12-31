@@ -89,6 +89,13 @@
   .ph button{position:absolute;right:-6px;top:-6px;width:30px;height:30px;border-radius:50%;border:2px solid #fff;background:#8e1f1f;color:#fff;font-size:17px;line-height:1;padding:0}
   dialog input[type]{font:inherit;font-size:16px;width:100%;min-width:0;border:1.5px solid var(--line);border-radius:10px;padding:10px;background:#fff;color:var(--ink)}
   .nt span{flex:1;max-width:none} .nt input{flex:1 0 100%;order:1} .phs{order:2}
+  #camDlg{position:fixed;inset:0;width:100%;height:100%;max-width:100%;max-height:100%;margin:0;padding:0;border-radius:0;background:#000;color:#fff;overflow:hidden}
+  #camDlg[open]{display:flex;flex-direction:column}
+  #camV{flex:1;min-height:0;width:100%;object-fit:contain;background:#000}
+  #camMsg{padding:14px;text-align:center;font-size:15px} #camMsg:empty{display:none}
+  #camBar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px calc(14px + env(safe-area-inset-bottom))}
+  #camBar button{border:0;border-radius:12px;padding:12px;font:inherit;font-size:14px;font-weight:600;background:#333;color:#fff;width:112px}
+  #camBar #camShot{width:74px;height:74px;border-radius:50%;background:#fff;border:6px solid #888;padding:0} #camShot:disabled{opacity:.35}
   .missl{max-height:150px;overflow:auto}
   dialog{max-height:88vh;overflow:auto}
   .sum{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;font-size:12px;color:var(--muted)}
@@ -165,11 +172,16 @@
   </div>
   <div class="acts"><button id="btnTo" style="background:#eef0f3;color:var(--ink)">Скопировать адрес</button><button id="btnFinClose" style="background:var(--navy);color:#fff">Назад</button></div>
 </dialog>
+<dialog id="camDlg">
+  <video id="camV" playsinline autoplay muted></video>
+  <div id="camMsg"></div>
+  <div id="camBar"><button id="camClose">Закрыть</button><button id="camShot" aria-label="Сделать снимок" disabled></button><button id="camSys">Камера телефона</button></div>
+</dialog>
 <input id="camIn" type="file" accept="image/*" capture="environment" hidden>
 <input id="galIn" type="file" accept="image/*" multiple hidden>
 
 <dialog id="dlg">
-  <h3>Настройки и архив <small style="font-weight:400;color:var(--muted);font-size:12px">· версия 11</small></h3>
+  <h3>Настройки и архив <small style="font-weight:400;color:var(--muted);font-size:12px">· версия 11.1</small></h3>
   <label>ФИО старосты / специалиста (для подписи)</label>
   <input id="who" type="text" placeholder="Иванов И.И.">
   <div id="offInfo" style="font-size:13px;margin-top:10px;padding:8px 10px;border-radius:10px;background:#eef0f3"></div>
@@ -478,7 +490,7 @@ $("#btnReset").onclick = ()=>{ if(confirm(`Очистить проверку ${f
 function fmtDate(d){ const [y,m,dd]=d.split("-"); return `${dd}.${m}.${y}`; }
 function toast(t){
   const el=$("#toast"), dlg=$("#dlg");
-  (dlg.open ? dlg : $("#fin").open ? $("#fin") : document.body).appendChild(el);   // поверх окна «Ещё», если оно открыто
+  ($("#camDlg").open ? $("#camDlg") : dlg.open ? dlg : $("#fin").open ? $("#fin") : document.body).appendChild(el);   // поверх окна «Ещё», если оно открыто
   el.textContent=t; el.classList.add("on"); clearTimeout(toast.tm); toast.tm=setTimeout(()=>el.classList.remove("on"),3500);
   const ci=document.getElementById("connInfo"); if(dlg.open && ci && $("#admin").style.display!=="none") ci.innerHTML="<b style='color:var(--ink)'>"+esc(t)+"</b><br>"+ci.dataset.base;
 }
@@ -634,8 +646,31 @@ async function delPhotos(test){
 function pickPhoto(n,i,cam){
   const left=Math.min(PH_ITEM-photosOf(n,i).length, PH_ROOM-photos.filter(p=>p.room===n).length);
   if(left<=0){ toast(`Хватит фото: до ${PH_ITEM} на пункт и до ${PH_ROOM} на комнату`); return; }
-  pick={n,i,left,floor,date}; const inp=$(cam?"#camIn":"#galIn"); inp.value=""; inp.click();
+  pick={n,i,left,floor,date};
+  if(cam && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) openCam(); else sysPick(cam?"#camIn":"#galIn");
 }
+function sysPick(id){ const inp=$(id); inp.value=""; inp.click(); }
+/* ---------- камера внутри приложения ---------- */
+let camStream=null, camRun=0;
+function stopCam(){ camRun++; if(camStream){ camStream.getTracks().forEach(t=>t.stop()); camStream=null; } $("#camV").srcObject=null; $("#camShot").disabled=true; }
+async function openCam(){
+  stopCam(); const run=camRun, d=$("#camDlg"), msg=$("#camMsg"); msg.textContent="Включаю камеру… Если телефон спросит, нажми «Разрешить»."; if(!d.open) d.showModal();
+  try{ const st=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"},width:{ideal:1920},height:{ideal:1080}}});
+    if(run!==camRun || !d.open){ st.getTracks().forEach(t=>t.stop()); return; }
+    camStream=st; const v=$("#camV"); v.srcObject=st; await v.play(); msg.textContent="";
+    if(run===camRun) $("#camShot").disabled=false;
+  }catch(e){ if(run!==camRun) return;
+    msg.textContent = e && e.name==="NotAllowedError"
+      ? "Камера запрещена. Настройки телефона → Приложения → Chrome → Разрешения → Камера → Разрешить. Потом нажми на значок ещё раз."
+      : "Камера не открылась. Закрой другие приложения с камерой или нажми «Камера телефона»."; }
+}
+$("#camDlg").addEventListener("close",stopCam);
+$("#camClose").onclick=()=>$("#camDlg").close();
+$("#camSys").onclick=()=>{ $("#camDlg").close(); sysPick("#camIn"); };
+$("#camShot").onclick=()=>{ const v=$("#camV"); if(!v.videoWidth) return; $("#camShot").disabled=true;
+  const c=document.createElement("canvas"); c.width=v.videoWidth; c.height=v.videoHeight; c.getContext("2d").drawImage(v,0,0);
+  c.toBlob(b=>{ $("#camDlg").close(); if(b) savePhotos([b]); else toast("Снимок не получился, нажми ещё раз"); },"image/jpeg",.92); };
+document.addEventListener("visibilitychange",()=>{ if(document.hidden && $("#camDlg").open) $("#camDlg").close(); });
 async function toJpg(file){
   const url=URL.createObjectURL(file);
   try{ const im=new Image(); im.src=url; await im.decode();
@@ -645,8 +680,9 @@ async function toJpg(file){
     let b; for(const q of [.75,.6,.45]){ b=await new Promise(r=>c.toBlob(r,"image/jpeg",q)); if(b && b.size<260*1024) break; }
     return {jpg:await b.arrayBuffer(), w:c.width, h:c.height};
   } finally{ URL.revokeObjectURL(url); } }
-async function addPhotos(e){
-  const files=[...e.target.files], k=pick; pick=null; if(!k||!files.length) return;
+async function addPhotos(e){ savePhotos([...e.target.files]); }
+async function savePhotos(files){
+  const k=pick; pick=null; if(!k||!files.length) return;
   if(files.length>k.left) toast(`Взял первые ${k.left}: до ${PH_ITEM} фото на пункт`);
   for(const f of files.slice(0,k.left)){
     let j; try{ j=await toJpg(f); }catch(err){ toast("Этот файл телефон не открыл. Сними фото кнопкой с камерой"); continue; }

@@ -1,6 +1,6 @@
 // у пробной версии (/test/) своя память, чужие кэши того же сайта не трогаем
 const PRE = /\/test\//.test(self.location.pathname) ? "obhodtest-" : "obhod-";
-const CACHE = PRE + "v11";
+const CACHE = PRE + "v11.1";
 const FILES = ["./", "index.html", "manifest.json", "icon.png"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
