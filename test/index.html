@@ -73,7 +73,7 @@
   #inapp{position:fixed;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top));z-index:60;background:#fff2c4;color:#4d3a00;border:2px solid var(--y);border-radius:16px;padding:14px;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.25)}
   #inapp p{margin:6px 0;font-size:14px} #inapp button{margin-top:6px;border:0;border-radius:10px;padding:10px 18px;font:inherit;font-weight:700;background:var(--navy);color:#fff}
   #lock h2{margin:0 0 6px;font-size:22px} #lock p{margin:0 0 18px;opacity:.8;font-size:14px}
-  #lock input{width:200px;text-align:center;font-size:26px;letter-spacing:8px;border:0;border-radius:12px;padding:12px}
+  #lock input{width:200px;text-align:center;font-size:24px;letter-spacing:4px;border:0;border-radius:12px;padding:12px}
   #lock button{margin-top:14px;width:200px;border:0;border-radius:12px;padding:13px;font:inherit;font-weight:700;background:#7be0a6;color:#0d3b24}
   #lock .err{color:#ffb3b3;min-height:20px;margin-top:10px;font-size:14px}
   body.locked{overflow:hidden}
@@ -96,6 +96,7 @@
   #camBar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px calc(14px + env(safe-area-inset-bottom))}
   #camBar button{border:0;border-radius:12px;padding:12px;font:inherit;font-size:14px;font-weight:600;background:#333;color:#fff;width:112px}
   #camBar #camShot{width:74px;height:74px;border-radius:50%;background:#fff;border:6px solid #888;padding:0} #camShot:disabled{opacity:.35}
+  #perm p{margin:0 0 8px;font-size:15px} .big.off{background:#e8edf3;color:var(--navy)}
   .missl{max-height:150px;overflow:auto}
   dialog{max-height:88vh;overflow:auto}
   .sum{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;font-size:12px;color:var(--muted)}
@@ -112,7 +113,7 @@
   <div style="font-size:44px">🔒</div>
   <h2>Обход этажа</h2>
   <p>Введите код доступа</p>
-  <input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="код">
+  <input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="24" placeholder="код">
   <button id="pinBtn">Войти</button>
   <div class="err" id="pinErr"></div>
 </div>
@@ -172,6 +173,17 @@
   </div>
   <div class="acts"><button id="btnTo" style="background:#eef0f3;color:var(--ink)">Скопировать адрес</button><button id="btnFinClose" style="background:var(--navy);color:#fff">Назад</button></div>
 </dialog>
+<dialog id="perm">
+  <h3>Камера и фото</h3>
+  <p>Камера включается, только когда ты сам нажмёшь на фотоаппарат.</p>
+  <p>Из галереи приложение получает только те фото, которые ты выберешь.</p>
+  <p>Фото лежат в этом телефоне, пока ты сам не отправишь отчёт.</p>
+  <p>Снимай только нарушения. Людей, документы и личные вещи не снимай.</p>
+  <button class="big" id="pCam"></button>
+  <button class="big" id="pGal"></button>
+  <div class="hint" id="pMsg"></div>
+  <button class="big" id="pDone" style="background:var(--navy)">Продолжить</button>
+</dialog>
 <dialog id="camDlg">
   <video id="camV" playsinline autoplay muted></video>
   <div id="camMsg"></div>
@@ -181,11 +193,12 @@
 <input id="galIn" type="file" accept="image/*" multiple hidden>
 
 <dialog id="dlg">
-  <h3>Настройки и архив <small style="font-weight:400;color:var(--muted);font-size:12px">· версия 11.1</small></h3>
+  <h3>Настройки и архив <small style="font-weight:400;color:var(--muted);font-size:12px">· версия 12</small></h3>
   <label>ФИО старосты / специалиста (для подписи)</label>
   <input id="who" type="text" placeholder="Иванов И.И.">
   <div id="offInfo" style="font-size:13px;margin-top:10px;padding:8px 10px;border-radius:10px;background:#eef0f3"></div>
   <div id="phInfo" style="font-size:13px;margin-top:10px"></div>
+  <button id="btnPerm" class="smallbtn grey" style="margin-top:8px;padding:11px 14px">Разрешения: камера и фото</button>
   <label>Архив проверок этого этажа</label>
   <div class="hist" id="hist"></div>
   <div id="admin" style="display:none;margin-top:14px;border-top:1px solid var(--line);padding-top:10px">
@@ -204,7 +217,15 @@
     <label>Выданные коды</label>
     <div class="hist" id="gList" style="max-height:34vh"></div>
     <label>Отключить любой код (например, код старосты)</label>
-    <div style="display:flex;gap:6px"><input id="bCode" type="text" inputmode="numeric" placeholder="9992 или 01-4280"><button id="bBtn" class="smallbtn red">Отключить</button></div>
+    <div style="display:flex;gap:6px"><input id="bCode" type="text" inputmode="numeric" placeholder="код целиком"><button id="bBtn" class="smallbtn red">Отключить</button></div>
+    <h3 style="font-size:16px;margin-top:16px">Защита кодов</h3>
+    <div id="secInfo" style="font-size:14px"></div>
+    <div id="mOut" style="display:none;text-align:center;margin-top:10px;background:#eef6f1;border-radius:12px;padding:10px">
+      <div style="font-size:13px;color:var(--muted)">Новый главный код, только для тебя</div>
+      <div style="font-size:24px;font-weight:800" id="mCode"></div>
+      <div class="acts"><button id="mCopy" style="background:var(--navy);color:#fff">Копия</button><button id="mOk" style="background:#177a44;color:#fff">Сохранил, включить</button></div>
+    </div>
+    <div class="acts"><button id="mBtn" style="background:#e8edf3;color:var(--navy)">Новый главный код</button><button id="oldBtn" style="background:#fbdede;color:#8e1f1f"></button></div>
     <h3 style="font-size:16px;margin-top:16px">⚙️ Подключения</h3>
     <label>Ключ GitHub (хранится только в этом телефоне)</label>
     <div style="display:flex;gap:6px"><input id="ghTok" type="password" placeholder="github_pat_…"><button id="ghBtn" class="smallbtn">Проверить</button></div>
@@ -376,7 +397,7 @@ function init(){
   floor = allowed.includes(hash) ? hash : (allowed.includes(saved) ? saved : allowed[0]);
   sel.value = floor; date = today(); $("#date").value = date;
   $("#dorm").value = lsGet("obhod:dorm")||""; $("#who").value = lsGet("obhod:who")||"";
-  load(); render();
+  load(); render(); setTimeout(askPerm,300);
 }
 $("#floor").onchange = e=>{ floor=e.target.value; lsSet("obhod:floor",floor); load(); render(); window.scrollTo(0,0); };
 $("#date").onchange = e=>{ date=e.target.value||today(); e.target.value=date; load(); render(); };
@@ -406,20 +427,31 @@ function renderAdmin(){
   if(!$("#gFloor").options.length) $("#gFloor").innerHTML = `<option value="">— выбери этаж —</option>`+Object.keys(FLOORS).map(f=>`<option value="${f}">только ${f} этаж</option>`).join("")+`<option value="*">⚠️ ВСЕ этажи (тьютор, председатель)</option>`;
   const L=genList();
   $("#gList").innerHTML = L.length ? L.slice().reverse().map(x=>{
-    const dead=verifyGen(x.code)!==x.fl, off=!dead && BLOCKED.has(digits(x.code));
+    const ne=x.h && CODES.codes.find(y=>y.h===x.h);
+    const dead=x.h ? !ne : (!oldOk() || verifyGen(x.code)!==x.fl), off=!dead && (x.h ? !!ne.off : BLOCKED.has(digits(x.code)));
     const st = dead ? `<b style="color:#8e1f1f">не действует</b>` : off ? `<b style="color:#8e1f1f">отключён</b>` : `<b style="color:#11643a">работает</b>`;
     return `<div style="${(off||dead)?'opacity:.6':''}"><span style="flex:1"><b>${x.code}</b> · ${x.fl==="*"?"ВСЕ этажи":"только "+x.fl+" этаж"} · ${st}<br><small style="color:var(--muted)">${esc(x.who||"—")}</small></span>`+
       (dead?"":off?`<button class="smallbtn grey" data-un="${x.code}">Включить</button>`:`<button class="smallbtn red" data-bl="${x.code}">Отключить</button>`)+
       `<button class="smallbtn grey" data-del="${x.code}" title="Удалить">🗑</button></div>`; }).join("") : `<p style="color:var(--muted)">Пока не выдавали.</p>`;
+  const nNew=CODES.codes.filter(x=>!x.off).length;
+  $("#secInfo").textContent = (CODES.master?"Новый главный код включён. ":"Новый главный код ещё не создан. ")+`Новых кодов работает: ${nNew}. Старые коды: ${oldOk()?"действуют, их можно подобрать":"отключены"}.`;
+  $("#oldBtn").textContent = oldOk()?"Отключить старые коды":"Вернуть старые коды";
   $("#ghTok").value = tok(); $("#logUrl").value = cfg().log||"";
   const ci=$("#connInfo"); ci.dataset.base = (tok()?"GitHub: ключ вписан":"GitHub: ключ не вписан")+" · "+(cfg().log?"Журнал: подключён ✓":"Журнал: не подключён"); ci.textContent = ci.dataset.base;
 }
-$("#gBtn").onclick = ()=>{
+$("#gBtn").onclick = async ()=>{
   if(!isMaster()) return false;
   if(TEST){ toast("Коды выдавай в рабочем приложении"); return; }
   const fl=$("#gFloor").value, who=$("#gWho").value.trim(), L=genList();
   if(!fl){ toast("⚠️ Сначала выбери этаж в поле «Доступ»"); return; }
   if(fl==="*" && !confirm("Этот код откроет ВСЕ этажи.\nВыдавать только тьютору или председателю.\n\nСоздать?")) return;
+  if(tok()){ const b=$("#gBtn"); b.disabled=true; b.textContent="Создаю…";
+    try{ const code=newCode(); let h;
+      await editCodes(async j=>{ h=await strong(digits(code),j); j.codes.push({h,fl}); },"Выдан код: "+floorName(fl));
+      L.push({fl,code,who,d:today(),h}); lsSet("obhod:issued",JSON.stringify(L)); logEvent("Выдан код",{target:hideNew(code), who, access:floorName(fl)});
+      $("#gCode").textContent=code; $("#gFor").textContent=(fl==="*"?"ВСЕ этажи":"только "+fl+" этаж")+(who?" · "+who:""); $("#gOut").style.display="block"; $("#gWho").value=""; $("#gFloor").value=""; toast("Код создан, заработает через 1–2 минуты");
+    }catch(e){ toast(ghErr(e)); } b.disabled=false; b.textContent="Создать код"; renderAdmin(); return; }
+  if(!oldOk()){ toast("Сначала впиши ключ GitHub (ниже)"); return; }
   const usedN = new Set(L.filter(x=>x.fl===fl).map(x=>x.n));
   let n=0;
   for(let k=1;k<=99;k++){
@@ -441,7 +473,7 @@ $("#gList").addEventListener("click", async e=>{
   const b=e.target.closest("button"); if(!b) return; b.disabled=true;
   if(b.dataset.bl){ await blockCode(b.dataset.bl); } else if(b.dataset.un){ await unblockCode(b.dataset.un); }
   else if(b.dataset.del){ const code=b.dataset.del, L=genList(), x=L.find(y=>y.code===code);
-    const active = x && verifyGen(code)===x.fl && !BLOCKED.has(digits(code));
+    const active = x && (x.h ? !!newEntry(x.h) : oldOk() && verifyGen(code)===x.fl && !BLOCKED.has(digits(code)));
     if(confirm("Удалить код "+code+" из списка?"+(active?"\nОн будет отключён.":""))){
       if(!active || await blockCode(code)){ lsSet("obhod:issued",JSON.stringify(L.filter(y=>y.code!==code))); toast("Код "+code+" удалён"); } } }
   renderAdmin();
@@ -473,7 +505,7 @@ $("#logBtn").onclick = async ()=>{
   try{ const f=await ghRead("config.json"); let j={}; try{ j=JSON.parse(f.text||"{}"); }catch(e){}
     j.log=v; await ghWrite("config.json",JSON.stringify(j,null,2),f.sha,"Ссылка журнала"); lsSet("obhod:cfg",JSON.stringify(j));
     // отправить в таблицу все ранее выданные коды
-    genList().forEach(x=>logEvent("Выдан код",{target:x.code, who:x.who, access:floorName(x.fl)}));
+    genList().forEach(x=>logEvent("Выдан код",{target:hideNew(x.code), who:x.who, access:floorName(x.fl)}));
     logEvent("Журнал подключён"); toast("Журнал подключён ✓ Проверь таблицу через минуту");
   }catch(e){ toast("Не получилось ("+e.message+")"); } renderAdmin();
 };
@@ -484,13 +516,13 @@ $("#gCopy").onclick = async ()=>{
   catch(e){ toast("Не удалось скопировать — перепиши код вручную"); }
 };
 
-$("#btnLogout").onclick = ()=>{ $("#dlg").close(); lsDel("obhod:pin"); lsDel("obhod:gcode"); document.body.classList.add("locked"); const l=$("#lock"); l.style.display="flex"; setTimeout(()=>$("#pin").focus(),100); };
+$("#btnLogout").onclick = ()=>{ $("#dlg").close(); lsDel("obhod:nc"); lsDel("obhod:pin"); lsDel("obhod:gcode"); document.body.classList.add("locked"); const l=$("#lock"); l.style.display="flex"; setTimeout(()=>$("#pin").focus(),100); };
 $("#btnReset").onclick = ()=>{ if(confirm(`Очистить проверку ${floor} этажа за ${fmtDate(date)}? Фото этого дня тоже удалятся.`)){ delPhotos(p=>p.floor===floor && p.date===date); data={}; save(); render(); $("#dlg").close(); } };
 
 function fmtDate(d){ const [y,m,dd]=d.split("-"); return `${dd}.${m}.${y}`; }
 function toast(t){
   const el=$("#toast"), dlg=$("#dlg");
-  ($("#camDlg").open ? $("#camDlg") : dlg.open ? dlg : $("#fin").open ? $("#fin") : document.body).appendChild(el);   // поверх окна «Ещё», если оно открыто
+  (["#camDlg","#perm","#dlg","#fin"].map($).find(d=>d.open) || document.body).appendChild(el);   // поверх окна «Ещё», если оно открыто
   el.textContent=t; el.classList.add("on"); clearTimeout(toast.tm); toast.tm=setTimeout(()=>el.classList.remove("on"),3500);
   const ci=document.getElementById("connInfo"); if(dlg.open && ci && $("#admin").style.display!=="none") ci.innerHTML="<b style='color:var(--ink)'>"+esc(t)+"</b><br>"+ci.dataset.base;
 }
@@ -643,7 +675,28 @@ async function delPhotos(test){
   try{ const all=await dbDo("readonly",s=>s.getAll()), ids=all.filter(test).map(p=>p.id); if(ids.length) await dbDo("readwrite",s=>{ ids.forEach(id=>s.delete(id)); });
     photos=photos.filter(p=>{ if(!ids.includes(p.id)) return true; URL.revokeObjectURL(p.url); return false; }); return ids.length;
   }catch(e){ toast("Не удалось удалить фото"); return 0; } }
+const okCam=()=>lsGet("obhod:okcam")==="1", okGal=()=>lsGet("obhod:okgal")==="1";
+function permState(){ const c=okCam(), g=okGal();
+  $("#pCam").textContent=c?"Камера разрешена · запретить":"Разрешить камеру"; $("#pCam").classList.toggle("off",c);
+  $("#pGal").textContent=g?"Галерея разрешена · запретить":"Разрешить фото из галереи"; $("#pGal").classList.toggle("off",g);
+  $("#pDone").textContent=c||g?"Продолжить":"Продолжить без фото"; }
+function openPerm(msg){ permState(); $("#pMsg").textContent=msg||""; if(!$("#perm").open) $("#perm").showModal(); }
+$("#pCam").onclick=async()=>{ const b=$("#pCam"), m=$("#pMsg");
+  if(okCam()){ lsSet("obhod:okcam","0"); permState(); return; }
+  if(!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)){ m.textContent="Этот браузер не даёт доступ к камере. Открой приложение в Chrome или Safari."; return; }
+  b.disabled=true; m.textContent="Телефон спросит про камеру, нажми «Разрешить».";
+  try{ const st=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"}}}); st.getTracks().forEach(t=>t.stop()); lsSet("obhod:okcam","1"); m.textContent=""; }
+  catch(e){ m.textContent=camErr(e); } b.disabled=false; permState(); };
+$("#pGal").onclick=()=>{ lsSet("obhod:okgal",okGal()?"0":"1"); permState(); };
+$("#pDone").onclick=()=>$("#perm").close();
+$("#perm").addEventListener("close",()=>lsSet("obhod:perm","1"));
+$("#btnPerm").onclick=()=>openPerm();
+function askPerm(){ if(lsGet("obhod:perm")!=="1" && !inApp() && access() && !document.querySelector("dialog[open]")) openPerm(); }
+function camErr(e){ return e && e.name==="NotAllowedError"
+  ? "Камера запрещена. Настройки телефона → Приложения → браузер → Разрешения → Камера → Разрешить. Потом попробуй ещё раз."
+  : "Камера не открылась. Закрой другие приложения с камерой и попробуй ещё раз."; }
 function pickPhoto(n,i,cam){
+  if(cam ? !okCam() : !okGal()){ openPerm(cam?"Сначала разреши камеру, потом нажми на фотоаппарат ещё раз.":"Сначала разреши галерею, потом нажми на значок ещё раз."); return; }
   const left=Math.min(PH_ITEM-photosOf(n,i).length, PH_ROOM-photos.filter(p=>p.room===n).length);
   if(left<=0){ toast(`Хватит фото: до ${PH_ITEM} на пункт и до ${PH_ROOM} на комнату`); return; }
   pick={n,i,left,floor,date};
@@ -660,9 +713,7 @@ async function openCam(){
     camStream=st; const v=$("#camV"); v.srcObject=st; await v.play(); msg.textContent="";
     if(run===camRun) $("#camShot").disabled=false;
   }catch(e){ if(run!==camRun) return;
-    msg.textContent = e && e.name==="NotAllowedError"
-      ? "Камера запрещена. Настройки телефона → Приложения → Chrome → Разрешения → Камера → Разрешить. Потом нажми на значок ещё раз."
-      : "Камера не открылась. Закрой другие приложения с камерой или нажми «Камера телефона»."; }
+    msg.textContent=camErr(e)+" Или нажми «Камера телефона»."; }
 }
 $("#camDlg").addEventListener("close",stopCam);
 $("#camClose").onclick=()=>$("#camDlg").close();
@@ -848,23 +899,52 @@ function verifyGen(code){
 let BLOCKED = new Set((()=>{ try{ return JSON.parse(lsGet("obhod:blocked")||"[]"); }catch(e){ return []; } })());
 function digits(s){ return String(s||"").replace(/\D/g,""); }
 function hashBlocked(h){ for(const b of BLOCKED) if(fnv("obhod:"+b)===h) return true; return false; }
+/* Новые коды: 12 случайных цифр. В codes.json лежат только медленные хеши (PBKDF2), сам код по ним не восстановить.
+   rev растёт при каждой правке: сайт обновляется не сразу, старую копию поверх новой не берём. */
+let CODES=(()=>{ try{ return JSON.parse(lsGet("obhod:codes")||"null"); }catch(e){ return null; } })()||{rev:0,old:true,master:null,codes:[]};
+function setCodes(j){ if(!j || !Array.isArray(j.codes) || !(j.rev>=CODES.rev)) return; CODES=j; lsSet("obhod:codes",JSON.stringify(j)); }
+function oldOk(){ return CODES.old!==false; }
+async function strong(d,j){ j=j||CODES; const k=await crypto.subtle.importKey("raw",new TextEncoder().encode("obhod:"+d),"PBKDF2",false,["deriveBits"]);
+  const b=await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:new TextEncoder().encode(j.salt),iterations:j.iter},k,256);
+  return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join(""); }
+function newCode(){ let c=""; while(c.length<12){ const x=crypto.getRandomValues(new Uint8Array(1))[0]; if(x<250) c+=x%10; } return c.replace(/(\d{4})(?=\d)/g,"$1-"); }
+function isNew(c){ return digits(c).length===12; }
+function hideNew(c){ return isNew(c) ? "····"+digits(c).slice(-4) : c; }   // в журнал и отчёты новый код целиком не пишем
+function newEntry(h){ return CODES.codes.find(x=>x.h===h && !x.off); }
 function access(){
+  const w=lsGet("obhod:nc");
+  if(w){ if(CODES.master && w===CODES.master) return "*"; const x=newEntry(w); return x?x.fl:null; }
+  if(!oldOk()) return null;
   const h=lsGet("obhod:pin");
   if(PINS[h] && (PINS[h]==="*" || !hashBlocked(h))) return PINS[h];
   const g=lsGet("obhod:gcode");
   if(g && !BLOCKED.has(digits(g))) return verifyGen(g);
   return null;
 }
-function isMaster(){ return PINS[lsGet("obhod:pin")]==="*"; }
+function isNewMaster(){ const w=lsGet("obhod:nc"); return !!w && w===CODES.master; }
+function isMaster(){ return isNewMaster() || (!lsGet("obhod:nc") && oldOk() && PINS[lsGet("obhod:pin")]==="*"); }
 function codeLabel(){ const a=access(); const h=lsGet("obhod:pin");
+  if(isNewMaster()) return "Главный код";
+  if(lsGet("obhod:nc")) return a==="*" ? "Проверяющий, все этажи" : `Код ${a} эт.`;
   if(PINS[h]) return a==="*" ? "Главный код" : `Староста ${a} эт.`;
   return a==="*" ? "Проверяющий, все этажи" : `Доп. код, ${a} эт.`; }
 function unlock(){ const l=document.getElementById("lock"); if(l) l.style.display="none"; document.body.classList.remove("locked"); }
-function tryPin(){
+let pinBusy=false;
+async function tryPin(){
+  if(pinBusy) return;
+  const raw=document.getElementById("pin").value;
+  if(isNew(raw)){ pinBusy=true; const b=document.getElementById("pinBtn"), er=document.getElementById("pinErr"); b.textContent="Проверяю…"; er.textContent="";
+    try{ await fetchCodes(); if(!CODES.salt){ er.textContent="Для первого входа нужен интернет"; return; }
+      const h=await strong(digits(raw)), x=CODES.codes.find(y=>y.h===h);
+      if(h===CODES.master || (x && !x.off)){ lsSet("obhod:nc",h); lsDel("obhod:pin"); lsDel("obhod:gcode"); lsSet("obhod:code",hideNew(raw)); document.getElementById("pin").value=""; unlock(); init(); logEvent("Вход"); }
+      else er.textContent = x ? "Этот код отключён" : "Неверный код. Если его выдали только что, подожди 2 минуты";
+    }catch(e){ er.textContent="Не получилось проверить код, попробуй ещё раз"; }
+    finally{ pinBusy=false; b.textContent="Войти"; } return; }
+  if(!oldOk()){ document.getElementById("pinErr").textContent="Старые коды больше не действуют. Попроси новый у администратора"; return; }
   const v=document.getElementById("pin").value.trim(), d=digits(v), h=fnv("obhod:"+v);
   let ok=false, blocked=false;
-  if(PINS[h]){ if(PINS[h]!=="*" && BLOCKED.has(d)) blocked=true; else { lsSet("obhod:pin",h); lsDel("obhod:gcode"); lsSet("obhod:code",v); ok=true; setTimeout(syncIssuedOnce,300); } }
-  else if(verifyGen(v)){ if(BLOCKED.has(d)) blocked=true; else { lsSet("obhod:gcode",d); lsDel("obhod:pin"); lsSet("obhod:code",fmtCode(+d.slice(0,2),+d.slice(2))); ok=true; } }
+  if(PINS[h]){ if(PINS[h]!=="*" && BLOCKED.has(d)) blocked=true; else { lsSet("obhod:pin",h); lsDel("obhod:nc"); lsDel("obhod:gcode"); lsSet("obhod:code",v); ok=true; setTimeout(syncIssuedOnce,300); } }
+  else if(verifyGen(v)){ if(BLOCKED.has(d)) blocked=true; else { lsSet("obhod:gcode",d); lsDel("obhod:nc"); lsDel("obhod:pin"); lsSet("obhod:code",fmtCode(+d.slice(0,2),+d.slice(2))); ok=true; } }
   if(ok){ document.getElementById("pin").value=""; document.getElementById("pinErr").textContent=""; unlock(); init(); logEvent("Вход"); }
   else { document.getElementById("pinErr").textContent = blocked ? "Этот код отключён" : "Неверный код"; document.getElementById("pin").value=""; }
 }
@@ -875,8 +955,10 @@ document.getElementById("pin").addEventListener("keydown",e=>{ if(e.key==="Enter
 const DEFAULT_LOG = "https://script.google.com/macros/s/AKfycbz9o-nkllTN-Vlp40M1nYoj22e90MTxhw188Lz_zRSZEpdkUMrArkdMvs7IE3PxW-cX0A/exec";
 function cfg(){ let c={}; try{ c=JSON.parse(lsGet("obhod:cfg")||"{}"); }catch(e){} if(!c.log) c.log=DEFAULT_LOG; return c; }
 function lockNow(msg){ document.body.classList.add("locked"); const l=document.getElementById("lock"); l.style.display="flex"; document.getElementById("pinErr").textContent=msg||""; }
+async function fetchCodes(){ try{ const r=await fetch((TEST?"../":"")+"codes.json?t="+Date.now(),{cache:"no-store"}); if(r.ok) setCodes(await r.json()); }catch(e){} }
 async function syncRemote(){
   if(!location.protocol.startsWith("http")) return;
+  await fetchCodes();
   const ts="?t="+Date.now();
   try{ const r=await fetch((TEST?"../":"")+"blocked.txt"+ts,{cache:"no-store"});
     if(r.ok){ const txt=await r.text(); if(!/<html/i.test(txt)){
@@ -885,7 +967,7 @@ async function syncRemote(){
     else if(r.status===404){ BLOCKED=new Set(); lsSet("obhod:blocked","[]"); }
   }catch(e){}
   try{ const r=await fetch((TEST?"../":"")+"config.json"+ts,{cache:"no-store"}); if(r.ok){ const j=await r.json(); lsSet("obhod:cfg",JSON.stringify(j)); } }catch(e){}
-  if(!access() && !document.body.classList.contains("locked")) lockNow("Ваш код отключён. Обратитесь к председателю.");
+  if(!access() && !document.body.classList.contains("locked")) lockNow("Ваш код отключён. Попроси новый у администратора.");
   flushLog();
 }
 function devId(){ let d=lsGet("obhod:dev"); if(!d){ d=Math.random().toString(36).slice(2,8).toUpperCase(); lsSet("obhod:dev",d); } return d; }
@@ -913,7 +995,7 @@ window.addEventListener("online", ()=>{ syncRemote(); });
 document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) syncRemote(); });
 function syncIssuedOnce(){
   if(!isMaster() || lsGet("obhod:issuedSynced")===cfg().log) return;
-  genList().forEach(x=>logEvent("Выдан код",{target:x.code, who:x.who, access:floorName(x.fl)}));
+  genList().forEach(x=>logEvent("Выдан код",{target:hideNew(x.code), who:x.who, access:floorName(x.fl)}));
   lsSet("obhod:issuedSynced", cfg().log);
 }
 function dailyOpen(){ syncIssuedOnce(); const k="obhod:opened"; if(access() && lsGet(k)!==today()){ lsSet(k,today()); logEvent("Открыл приложение"); } }
@@ -922,7 +1004,7 @@ function dailyOpen(){ syncIssuedOnce(); const k="obhod:opened"; if(access() && l
 function repo(){ const o=location.hostname.endsWith(".github.io")?location.hostname.split(".")[0]:"heshdek"; const r=location.pathname.split("/")[1]||"OBHOD"; return o+"/"+r; }
 function tok(){ return lsGet("obhod:ghtoken")||""; }
 async function gh(path, opt){
-  const r=await fetch(`https://api.github.com/repos/${repo()}${path}`, Object.assign({headers:{"Authorization":"Bearer "+tok(),"Accept":"application/vnd.github+json"}},opt||{}));
+  const r=await fetch(`https://api.github.com/repos/${repo()}${path}`, Object.assign({headers:{"Authorization":"Bearer "+tok(),"Accept":"application/vnd.github+json"},cache:"no-store"},opt||{}));
   return r;
 }
 function b64d(s){ return new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g,"")),c=>c.charCodeAt(0))); }
@@ -932,8 +1014,32 @@ async function ghWrite(file, text, sha, msg){
   if(TEST) throw new Error("в пробной версии отключено");
   const body={message:msg, content:b64e(text)}; if(sha) body.sha=sha;
   const r=await gh("/contents/"+file,{method:"PUT",body:JSON.stringify(body)}); if(!r.ok) throw new Error(r.status); }
+function ghErr(e){ const m=String(e&&e.message); return m==="401"?"Ключ GitHub не подходит":m==="403"||m==="404"?"Ключ GitHub без права записи в OBHOD":m==="409"?"Список только что менялся, нажми ещё раз":"Не получилось ("+m+"). Есть интернет?"; }
+async function editCodes(fn,msg){ const f=await ghRead("codes.json"); if(!f.sha) throw new Error("нет codes.json"); const j=JSON.parse(f.text); await fn(j); j.rev=Math.max(j.rev,CODES.rev)+1; await ghWrite("codes.json",JSON.stringify(j,null,1)+"\n",f.sha,msg); setCodes(j); }
+async function switchNew(code,off){   // новые коды отключаем по хешу, сам код в открытый репозиторий не попадает
+  if(!tok()){ toast("Сначала впиши ключ GitHub (ниже)"); return false; }
+  try{ const h=await strong(digits(code)); if(h===CODES.master){ toast("Главный код отключить нельзя"); return false; }
+    await editCodes(j=>{ const x=j.codes.find(y=>y.h===h); if(!x) throw new Error("такого кода нет"); if(off) x.off=1; else delete x.off; }, off?"Отключён код":"Включён код");
+    logEvent(off?"Отключён код":"Включён код",{target:hideNew(code)}); toast(off?"Отключён. У всех сработает в течение 1–2 минут":"Код снова работает"); return true;
+  }catch(e){ toast(ghErr(e)); return false; } }
+let mNew="";
+$("#mBtn").onclick=()=>{ if(!isMaster()) return; if(!tok()){ toast("Сначала впиши ключ GitHub (ниже)"); return; } mNew=newCode(); $("#mCode").textContent=mNew; $("#mOut").style.display="block"; };
+$("#mCopy").onclick=async()=>{ try{ await navigator.clipboard.writeText(mNew); toast("Скопировано. Сохрани код в надёжном месте"); }catch(e){ toast("Не скопировалось, перепиши код вручную"); } };
+$("#mOk").onclick=async()=>{ if(!isMaster()||!mNew) return; if(!confirm("Ты точно сохранил новый главный код? Без него в настройки администратора не войти.")) return;
+  const b=$("#mOk"); b.disabled=true;
+  try{ let h; await editCodes(async j=>{ h=await strong(digits(mNew),j); j.master=h; },"Новый главный код"); lsSet("obhod:nc",h); lsDel("obhod:pin"); lsDel("obhod:gcode"); lsSet("obhod:code",hideNew(mNew)); mNew=""; $("#mCode").textContent=""; $("#mOut").style.display="none"; logEvent("Сменён главный код"); toast("Новый главный код включён"); }
+  catch(e){ toast(ghErr(e)); } b.disabled=false; renderAdmin(); };
+$("#oldBtn").onclick=async()=>{ if(!isMaster()) return; const off=oldOk();
+  if(off && !isNewMaster()){ toast("Сначала создай новый главный код"); return; }
+  if(!tok()){ toast("Сначала впиши ключ GitHub (ниже)"); return; }
+  const n=CODES.codes.filter(x=>!x.off).length;
+  if(!confirm(off?`Отключить все старые коды?\n\nНовых кодов сейчас работает: ${n}. Все, кому ты не выдал новый код, не смогут войти. Их проверки в телефоне сохранятся.`:"Вернуть старые коды? Их можно подобрать.")) return;
+  const b=$("#oldBtn"); b.disabled=true;
+  try{ await editCodes(j=>{ j.old=!off; },off?"Старые коды отключены":"Старые коды возвращены"); logEvent(off?"Старые коды отключены":"Старые коды возвращены"); toast(off?"Старые коды отключены":"Старые коды снова действуют"); }catch(e){ toast(ghErr(e)); }
+  b.disabled=false; renderAdmin(); };
 async function blockCode(code){
   if(!isMaster()) return false;
+  if(isNew(code)) return switchNew(code,true);
   const d=digits(code); if(d.length<4){ toast("Код слишком короткий"); return false; }
   if(PINS[fnv("obhod:"+code.trim())]==="*"){ toast("Главный код отключить нельзя"); return false; }
   if(!tok()){ toast("Сначала впиши ключ GitHub (ниже)"); return false; }
@@ -949,6 +1055,7 @@ async function blockCode(code){
 }
 async function unblockCode(code){
   if(!isMaster()) return false;
+  if(isNew(code)) return switchNew(code,false);
   const d=digits(code);
   try{ const f=await ghRead("blocked.txt");
     const text=f.text.split(/\r?\n/).filter(l=>digits(l.split("#")[0])!==d).join("\n");
